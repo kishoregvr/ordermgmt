@@ -22,9 +22,12 @@ import {
   EnquiryProduct,
   EnquiryStatus,
   FlagEnum,
+  StandardsEnum,
 } from "@/domain/customer";
 import { EnquiryService } from "@/app/service/enquiry.service";
 import { DOCUMENT } from "@angular/common";
+import { switchMap } from "rxjs/operators";
+import jsPDF from "jspdf";
 
 /**
  * Type definition for modal operation modes
@@ -46,6 +49,7 @@ export type ModalMode = "create" | "edit" | "view";
   styleUrls: ["./enquiry-form-modal.component.scss"],
 })
 export class EnquiryFormModalComponent implements OnInit, OnDestroy {
+  standardsOptions = [StandardsEnum.USA, StandardsEnum.UK];
   /**
    * Loader for products table
    */
@@ -115,8 +119,10 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
   private initializeForm(): FormGroup {
     return this.fb.group({
       customer_name: ["", [Validators.required, Validators.minLength(3)]],
+      company_name: [""],
       enquiryDateTime: ["", Validators.required],
       status: ["Open", Validators.required],
+      enquiry_channel: ["portal", Validators.required],
       products: this.fb.array(
         [],
         [Validators.required, Validators.minLength(1)]
@@ -135,6 +141,7 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
       )}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
       this.enquiryForm.patchValue({
         enquiryDateTime: localDateTime,
+        company_name: "",
       });
     }
 
@@ -142,6 +149,7 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
       // Populate form with existing enquiry data
       this.enquiryForm.patchValue({
         customer_name: this.enquiry.customer_name || "",
+        company_name: this.enquiry.company_name || "",
         enquiryDateTime: (() => {
           const d = new Date(this.enquiry.enquiry_datetime);
           const pad = (n: number) => n.toString().padStart(2, "0");
@@ -200,7 +208,7 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
       price: [product?.price || "", [Validators.min(0)]],
       cas_number: [
         product?.cas_number || "",
-        [Validators.pattern(/^\d{7}-\d{2}-\d$/)],
+        [Validators.pattern(/^\d{2,7}-\d{2}-\d$/)],
       ],
       cat_number: [
         product?.cat_number || "",
@@ -208,8 +216,8 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
       ],
       molecular_weight: [product?.molecular_weight || "", [Validators.min(0)]],
       variant: [product?.variant || ""],
-      // If flag and attachmentRef are not in the interface, remove them or add them to the interface
       flag: [product?.flag || "N"],
+      standards: [product?.standards || "USA"],
       attachmentRef: [product?.attachmentRef || ""],
     });
   }
@@ -327,43 +335,42 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
         // Add other required customer fields if available in the form
       };
 
-      // First create the customer, then use the returned customer_id for the enquiry
+      // Build products array in required format (snake_case, with attachment_ref)
+      const products = formValue.products.map((p: any) => ({
+        product_id: p.product_id || "",
+        quantity: p.quantity,
+        chemical_name: p.chemical_name,
+        price: p.price,
+        cas_number: p.cas_number,
+        cat_number: p.cat_number,
+        molecular_weight: p.molecular_weight,
+        variant: p.variant,
+        flag: p.flag,
+        attachment_ref: p.attachmentRef || undefined,
+      }));
+
+      // Use switchMap for dependent API calls
       this.enquiryService
         .createCustomer(customer)
-        .subscribe((customerRes: any) => {
-          const customer_id = customerRes.customer_id || customerRes.id;
-
-          // Build products array in required format (snake_case, with attachment_ref)
-          const products = formValue.products.map((p: any) => ({
-            product_id: p.product_id || "",
-            quantity: p.quantity,
-            chemical_name: p.chemical_name,
-            price: p.price,
-            cas_number: p.cas_number,
-            cat_number: p.cat_number,
-            molecular_weight: p.molecular_weight,
-            variant: p.variant,
-            flag: p.flag,
-            attachment_ref: p.attachmentRef || undefined,
-          }));
-
-          // Build the enquiry payload as required by backend
-          const enquiryPayload = {
-            customer_id,
-            enquiry_date: formValue.enquiryDateTime
-              ? formValue.enquiryDateTime.split("T")[0]
-              : "",
-            enquiry_time: formValue.enquiryDateTime
-              ? formValue.enquiryDateTime.split("T")[1]
-              : "",
-            status: formValue.status,
-            products,
-          };
-
-          // Call createEnquiry with the correct payload
-          this.enquiryService.createEnquiry(enquiryPayload).subscribe((res) => {
-            this.saveEnquiry.emit(res);
-          });
+        .pipe(
+          switchMap((customerRes: any) => {
+            const customer_id = customerRes.customer_id || customerRes.id;
+            const enquiryPayload = {
+              customer_id,
+              enquiry_date: formValue.enquiryDateTime
+                ? formValue.enquiryDateTime.split("T")[0]
+                : "",
+              enquiry_time: formValue.enquiryDateTime
+                ? formValue.enquiryDateTime.split("T")[1]
+                : "",
+              status: formValue.status,
+              products,
+            };
+            return this.enquiryService.createEnquiry(enquiryPayload);
+          })
+        )
+        .subscribe((res) => {
+          this.saveEnquiry.emit(res);
         });
     } else {
       // Mark all fields as touched to trigger validation messages
@@ -382,5 +389,33 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
         }
       });
     }
+  }
+
+  downloadPdf() {
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text("Enquiry Details", 10, 20);
+
+    doc.setFontSize(12);
+    doc.text(`Customer Name: ${this.enquiryForm.value.customer_name}`, 10, 30);
+    doc.text(
+      `Enquiry Date & Time: ${this.enquiryForm.value.enquiryDateTime}`,
+      10,
+      40
+    );
+    doc.text(`Status: ${this.enquiryForm.value.status}`, 10, 50);
+
+    doc.text("Products:", 10, 60);
+    this.productsFormArray.value.forEach((product: any, idx: number) => {
+      doc.text(
+        `${idx + 1}. ${product.chemical_name} | Qty: ${
+          product.quantity
+        } | Price: ${product.price}`,
+        10,
+        70 + idx * 10
+      );
+    });
+
+    doc.save("enquiry.pdf");
   }
 }

@@ -53,6 +53,12 @@ export type EnquiryStatus = "Open" | "Processed" | "Closed";
  */
 export type FlagEnum = "Y" | "N";
 
+// create enum for standards
+export enum StandardsEnum {
+  USA = "USA",
+  UK = "UK",
+}
+
 /**
  * Represents a product in an enquiry
  * Contains all chemical and commercial details of the product
@@ -67,6 +73,7 @@ export interface EnquiryProduct {
   molecular_weight?: number;
   variant?: string;
   flag?: FlagEnum; // Optional flag indicating product status
+  standards?: StandardsEnum; // USA or UK
   attachmentRef?: string; // Optional reference to an attachment (e.g., image, document)
   // Add other fields as needed
 }
@@ -82,7 +89,9 @@ export interface Enquiry {
   enquiry_time: string; // e.g., '05-07-2025'
   enquiry_datetime: string; // e.g., '2025-07-05T01:11:00'
   status: EnquiryStatus; // Current status of the enquiry
+  enquiry_channel: string; // e.g., 'Email', 'Phone', 'Web'
   customer_name?: string; // Optional customer name for display purposes
+  company_name?: string; // Optional company name for display purposes
   products: EnquiryProduct[];
   // Add other fields as needed
 }

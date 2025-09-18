@@ -37,6 +37,7 @@
     "@angular/compiler-cli": "^20.0.3",
     "@angular/language-service": "^20.0.0",
     "@types/jasmine": "~4.3.1",
+    "@types/jspdf": "^2.0.0",
     "@types/node": "^22.9.0",
     "autoprefixer": "^10.4.20",
     "codelyzer": "^0.0.28",
