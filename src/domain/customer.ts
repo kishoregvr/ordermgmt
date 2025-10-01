@@ -83,6 +83,7 @@ export interface EnquiryProduct {
  * Represents a customer's request for products with all related information
  */
 export interface Enquiry {
+  enquiry_id: string; // e.g., 'enq-001'
   enquiry_name: string; // e.g., 'isp02/25/0020'
   customer_id: string; // e.g., 'cust-001'
   enquiry_date: string; // e.g., '05-07-2025'

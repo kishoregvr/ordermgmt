@@ -70,9 +70,9 @@ export class EnquiryService {
    * @param updatedEnquiry Enquiry object with updated values
    */
   updateEnquiry(updatedEnquiry: Enquiry): Observable<any> {
-    // You may need to adjust the endpoint and payload as per your API
+    // Remove trailing slash to avoid duplicate requests
     return this.http.put(
-      `${this.enquiriesApiUrl}${updatedEnquiry.enquiry_name}/`,
+      `${this.enquiriesApiUrl}${updatedEnquiry.enquiry_id}`,
       updatedEnquiry
     );
   }

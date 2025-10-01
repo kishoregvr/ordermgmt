@@ -212,7 +212,7 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
       ],
       cat_number: [
         product?.cat_number || "",
-        [Validators.pattern(/^ISP-[A-Z]\d{6}$/)],
+        [Validators.pattern(/^([Ii][Ss][Pp]-[A-Za-z]\d{6})$/)],
       ],
       molecular_weight: [product?.molecular_weight || "", [Validators.min(0)]],
       variant: [product?.variant || ""],
@@ -328,14 +328,6 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
     if (this.enquiryForm.valid) {
       this.isSubmitting = true;
       const formValue = this.enquiryForm.value;
-
-      // Prepare customer object (only name and other required fields)
-      const customer = {
-        customer_name: formValue.customer_name || "",
-        // Add other required customer fields if available in the form
-      };
-
-      // Build products array in required format (snake_case, with attachment_ref)
       const products = formValue.products.map((p: any) => ({
         product_id: p.product_id || "",
         quantity: p.quantity,
@@ -349,29 +341,48 @@ export class EnquiryFormModalComponent implements OnInit, OnDestroy {
         attachment_ref: p.attachmentRef || undefined,
       }));
 
-      // Use switchMap for dependent API calls
-      this.enquiryService
-        .createCustomer(customer)
-        .pipe(
-          switchMap((customerRes: any) => {
-            const customer_id = customerRes.customer_id || customerRes.id;
-            const enquiryPayload = {
-              customer_id,
-              enquiry_date: formValue.enquiryDateTime
-                ? formValue.enquiryDateTime.split("T")[0]
-                : "",
-              enquiry_time: formValue.enquiryDateTime
-                ? formValue.enquiryDateTime.split("T")[1]
-                : "",
-              status: formValue.status,
-              products,
-            };
-            return this.enquiryService.createEnquiry(enquiryPayload);
-          })
-        )
-        .subscribe((res) => {
+      if (this.mode === "create") {
+        // Prepare customer object (only name and other required fields)
+        const customer = {
+          customer_name: formValue.customer_name || "",
+          // Add other required customer fields if available in the form
+        };
+        this.enquiryService
+          .createCustomer(customer)
+          .pipe(
+            switchMap((customerRes: any) => {
+              const customer_id = customerRes.customer_id || customerRes.id;
+              const enquiryPayload = {
+                customer_id,
+                enquiry_date: formValue.enquiryDateTime
+                  ? formValue.enquiryDateTime.split("T")[0]
+                  : "",
+                enquiry_time: formValue.enquiryDateTime
+                  ? formValue.enquiryDateTime.split("T")[1]
+                  : "",
+                status: formValue.status,
+                products,
+              };
+              return this.enquiryService.createEnquiry(enquiryPayload);
+            })
+          )
+          .subscribe((res) => {
+            this.saveEnquiry.emit(res);
+          });
+      } else if (this.mode === "edit" && this.enquiry) {
+        // Only update the enquiry, do not create customer
+        const updatedEnquiry: Enquiry = {
+          ...this.enquiry,
+          customer_name: formValue.customer_name,
+          company_name: formValue.company_name,
+          enquiry_datetime: formValue.enquiryDateTime,
+          status: formValue.status,
+          products,
+        };
+        this.enquiryService.updateEnquiry(updatedEnquiry).subscribe((res) => {
           this.saveEnquiry.emit(res);
         });
+      }
     } else {
       // Mark all fields as touched to trigger validation messages
       Object.keys(this.enquiryForm.controls).forEach((key) => {
