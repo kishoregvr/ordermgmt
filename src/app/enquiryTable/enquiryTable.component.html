@@ -137,14 +137,14 @@
             No enquiries found.
           </td>
         </tr>
-        } @for (enquiry of paginatedEnquiries; track enquiry.enquiry_id) {
+        } @for (enquiry of paginatedEnquiries; track enquiry.enquiry_name) {
         <tr
           [hidden]="loading"
           class="block sm:table-row border-b sm:border-none"
         >
           <td class="block sm:table-cell px-4 py-2 sm:px-6 sm:py-4">
             <span class="font-semibold sm:hidden">Enquiry ID:</span>
-            <span class="sm:ml-0">{{ enquiry.enquiry_id }}</span>
+            <span class="sm:ml-0">{{ enquiry.enquiry_name }}</span>
           </td>
           <td class="block sm:table-cell px-4 py-2 sm:px-6 sm:py-4">
             <span class="font-semibold sm:hidden">Company Name:</span>

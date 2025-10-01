@@ -41,9 +41,9 @@ export class EnquiryService {
    * @param id Enquiry ID to search for
    * @returns Observable of the found enquiry or undefined if not found
    */
-  getEnquiryById(id: number): Observable<Enquiry | undefined> {
+  getEnquiryById(name: string): Observable<Enquiry | undefined> {
     return this.getAllEnquiries().pipe(
-      map((enquiries) => enquiries.find((e) => e.enquiry_id === id.toString()))
+      map((enquiries) => enquiries.find((e) => e.enquiry_name === name))
     );
   }
 
@@ -72,7 +72,7 @@ export class EnquiryService {
   updateEnquiry(updatedEnquiry: Enquiry): Observable<any> {
     // You may need to adjust the endpoint and payload as per your API
     return this.http.put(
-      `${this.enquiriesApiUrl}${updatedEnquiry.enquiry_id}/`,
+      `${this.enquiriesApiUrl}${updatedEnquiry.enquiry_name}/`,
       updatedEnquiry
     );
   }
@@ -89,7 +89,7 @@ export class EnquiryService {
         const term = searchTerm.toLowerCase();
         return enquiries.filter(
           (enquiry) =>
-            enquiry.enquiry_id.toString().includes(term) ||
+            enquiry.enquiry_name.toString().includes(term) ||
             (enquiry.customer_id &&
               enquiry.customer_id.toLowerCase().includes(term)) ||
             enquiry.status.toLowerCase().includes(term)

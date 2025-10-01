@@ -182,7 +182,7 @@ export class EnquiryTableComponent implements OnInit, OnDestroy {
   onSearch(value: string) {
     const term = value.toLowerCase();
     this.filteredEnquiries = this.enquiries.filter((enquiry) => {
-      const matchesId = enquiry.enquiry_id.toString().includes(term);
+      const matchesId = enquiry.enquiry_name.toString().includes(term);
       const matchesCustomer =
         enquiry.customer_name &&
         enquiry.customer_name.toLowerCase().includes(term);
