@@ -71,7 +71,7 @@ export class EnquiryService {
    */
   updateEnquiry(updatedEnquiry: Enquiry): Observable<any> {
     // Remove trailing slash to avoid duplicate requests
-    return this.http.put(
+    return this.http.patch(
       `${this.enquiriesApiUrl}${updatedEnquiry.enquiry_id}`,
       updatedEnquiry
     );
